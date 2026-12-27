@@ -1285,3 +1285,107 @@ document.addEventListener('DOMContentLoaded', function() {
       localStorage.removeItem('STOCK_token');
     });
 });
+// ═══════════════════════════════════════════════════════════════════════════
+// BAD LINGO MANAGEMENT MODULE (Merged Frontend — Part 1 of 2)
+// ═══════════════════════════════════════════════════════════════════════════
+
+function MNG_loadSubView(view, btn) {
+  document.querySelectorAll('.mng-tab').forEach(function(b) {
+    b.classList.remove('btn-primary');
+    b.classList.add('btn-outline');
+  });
+  if (btn) {
+    btn.classList.remove('btn-outline');
+    btn.classList.add('btn-primary');
+  }
+
+  var map = {
+    overview:   MNG_renderOverview,
+    pl:         MNG_renderPL,
+    campaign:   MNG_renderCampaign,
+    reademails: MNG_renderReadEmails,
+    restock:    MNG_renderRestock,
+    payment:    MNG_renderPayment,
+    unpaid:     MNG_renderUnpaid,
+    loyalty:    MNG_renderLoyalty,
+    savereport: MNG_renderSaveReport
+  };
+  if (map[view]) map[view]();
+}
+
+function MNG_renderOverview() {
+  var box = document.getElementById('mng-content');
+  box.innerHTML = '<div class="stat-card" style="text-align:center;"><div class="table-spinner" style="margin:0 auto;"></div></div>';
+  STOCK_run('mngGetFullDashboard', [], function(d) {
+    box.innerHTML =
+      '<div class="stat-grid">' +
+        '<div class="stat-card"><div class="label">Revenue (' + d.month + ')</div><div class="value success">$' + Number(d.revenue || 0).toFixed(2) + '</div></div>' +
+        '<div class="stat-card"><div class="label">Costs (' + d.month + ')</div><div class="value warning">$' + Number(d.costs || 0).toFixed(2) + '</div></div>' +
+        '<div class="stat-card"><div class="label">Profit (' + d.month + ')</div><div class="value accent">$' + Number(d.profit || 0).toFixed(2) + '</div></div>' +
+        '<div class="stat-card"><div class="label">Unpaid Orders</div><div class="value danger">' + (d.unpaidOrders || 0) + '</div></div>' +
+      '</div>' +
+      '<div class="stat-grid">' +
+        '<div class="stat-card"><div class="label">Total Customers</div><div class="value">' + (d.totalCustomers || 0) + '</div></div>' +
+        '<div class="stat-card"><div class="label">Emails Sent</div><div class="value">' + (d.emailStats.totalSent || 0) + '</div></div>' +
+        '<div class="stat-card"><div class="label">Active / Used Codes</div><div class="value">' + (d.codes.active || 0) + ' / ' + (d.codes.used || 0) + '</div></div>' +
+        '<div class="stat-card"><div class="label">Loyalty Points Out</div><div class="value accent">' + (d.codes.totalPointsOut || 0) + '</div></div>' +
+      '</div>';
+  }, function(e) {
+    box.innerHTML = '<div class="stat-card" style="color:var(--danger);">Error: ' + e.message + '</div>';
+  });
+}
+
+function MNG_renderPL() {
+  var box = document.getElementById('mng-content');
+  box.innerHTML = '<div class="stat-card" style="text-align:center;"><div class="table-spinner" style="margin:0 auto;"></div></div>';
+  STOCK_run('mngShowPL', [], function(text) {
+    box.innerHTML = '<div class="stat-card"><pre id="mng-pl-pre" style="white-space:pre-wrap;font-family:monospace;font-size:13px;line-height:1.6;"></pre></div>';
+    document.getElementById('mng-pl-pre').textContent = text;
+  }, function(e) {
+    box.innerHTML = '<div class="stat-card" style="color:var(--danger);">Error: ' + e.message + '</div>';
+  });
+}
+
+function MNG_renderCampaign() {
+  var box = document.getElementById('mng-content');
+  box.innerHTML =
+    '<div class="stat-card" style="max-width:560px;">' +
+      '<h3 style="margin-bottom:12px;">Send Email Campaign</h3>' +
+      '<div class="filter-bar" style="padding:0;margin-bottom:12px;">' +
+        '<input id="mng-tpl-id" placeholder="Template ID (e.g. TPL-001)" style="flex:1;">' +
+        '<button class="btn btn-primary" onclick="MNG_submitCampaign()">Send to All Customers</button>' +
+      '</div>' +
+      '<div id="mng-tpl-list" style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">Loading templates…</div>' +
+      '<pre id="mng-out" style="white-space:pre-wrap;font-size:13px;color:var(--text-primary);"></pre>' +
+    '</div>';
+
+  STOCK_run('mngGetActiveTemplates', [], function(tpls) {
+    var listEl = document.getElementById('mng-tpl-list');
+    if (!tpls || tpls.length === 0) {
+      listEl.textContent = 'No active templates found.';
+      return;
+    }
+    listEl.innerHTML = '<strong>Available templates:</strong><br>' +
+      tpls.map(function(t) { return '• <b>' + t.TemplateID + '</b> — ' + t.TemplateName; }).join('<br>');
+  });
+}
+
+function MNG_submitCampaign() {
+  var id = document.getElementById('mng-tpl-id').value.trim();
+  var out = document.getElementById('mng-out');
+  if (!id) { out.textContent = 'Enter a Template ID.'; return; }
+  if (!confirm('Send campaign "' + id + '" to all customers?')) return;
+  out.textContent = 'Sending...';
+  STOCK_run('mngSendCampaign', [id], function(res) { out.textContent = res; }, function(e) { out.textContent = 'Error: ' + e.message; });
+}
+
+function MNG_renderReadEmails() {
+  var box = document.getElementById('mng-content');
+  box.innerHTML = '<div class="stat-card" style="text-align:center;"><div class="table-spinner" style="margin:0 auto;"></div></div>';
+  STOCK_run('mngReadEmails', [], function(text) {
+    box.innerHTML = '<div class="stat-card"><pre id="mng-emails-pre" style="white-space:pre-wrap;font-family:monospace;font-size:13px;line-height:1.6;"></pre></div>';
+    document.getElementById('mng-emails-pre').textContent = text;
+  }, function(e) {
+    box.innerHTML = '<div class="stat-card" style="color:var(--danger);">Error: ' + e.message + '</div>';
+  });
+}

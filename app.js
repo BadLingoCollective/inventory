@@ -1389,3 +1389,137 @@ function MNG_renderReadEmails() {
     box.innerHTML = '<div class="stat-card" style="color:var(--danger);">Error: ' + e.message + '</div>';
   });
 }
+// ═══ MANAGEMENT MODULE (Merged Frontend — Part 2 of 2) ═════════════════════
+
+function MNG_renderRestock() {
+  var box = document.getElementById('mng-content');
+  box.innerHTML =
+    '<div class="stat-card" style="max-width:640px;">' +
+      '<h3 style="margin-bottom:12px;">Log Restock Order</h3>' +
+      '<div class="filter-bar" style="padding:0;margin-bottom:8px;">' +
+        '<input id="mng-rs-pid" placeholder="Product ID (e.g. BLC001)" style="flex:1;">' +
+        '<input id="mng-rs-name" placeholder="Product Name" style="flex:1;">' +
+      '</div>' +
+      '<div class="filter-bar" style="padding:0;margin-bottom:8px;">' +
+        '<input id="mng-rs-size" placeholder="Size" style="flex:1;">' +
+        '<input id="mng-rs-color" placeholder="Color" style="flex:1;">' +
+      '</div>' +
+      '<div class="filter-bar" style="padding:0;margin-bottom:8px;">' +
+        '<input id="mng-rs-qty" type="number" placeholder="Quantity" style="flex:1;">' +
+        '<input id="mng-rs-cost" type="number" step="0.01" placeholder="Unit Cost ($)" style="flex:1;">' +
+      '</div>' +
+      '<div class="filter-bar" style="padding:0;margin-bottom:12px;">' +
+        '<input id="mng-rs-sup" placeholder="Supplier" style="flex:1;">' +
+        '<input id="mng-rs-notes" placeholder="Notes" style="flex:1;">' +
+      '</div>' +
+      '<button class="btn btn-primary" onclick="MNG_submitRestock()">Log Restock</button>' +
+      '<pre id="mng-out" style="white-space:pre-wrap;font-size:13px;margin-top:12px;"></pre>' +
+    '</div>';
+}
+
+function MNG_submitRestock() {
+  var out = document.getElementById('mng-out');
+  var args = ['mng-rs-pid', 'mng-rs-name', 'mng-rs-size', 'mng-rs-color', 'mng-rs-qty', 'mng-rs-cost', 'mng-rs-sup', 'mng-rs-notes']
+    .map(function(id) { return document.getElementById(id).value.trim(); });
+  out.textContent = 'Logging...';
+  STOCK_run('mngLogRestock', args, function(res) { out.textContent = res; }, function(e) { out.textContent = 'Error: ' + e.message; });
+}
+
+function MNG_renderPayment() {
+  var box = document.getElementById('mng-content');
+  box.innerHTML =
+    '<div class="stat-card" style="max-width:560px;">' +
+      '<h3 style="margin-bottom:12px;">Log Payment Received</h3>' +
+      '<div class="filter-bar" style="padding:0;margin-bottom:12px;">' +
+        '<input id="mng-pay-oid" placeholder="Order ID" style="flex:1;">' +
+        '<input id="mng-pay-method" placeholder="Method (Cash, Transfer, etc.)" style="flex:1;">' +
+        '<button class="btn btn-primary" onclick="MNG_submitPayment()">Log Payment</button>' +
+      '</div>' +
+      '<pre id="mng-out" style="white-space:pre-wrap;font-size:13px;"></pre>' +
+    '</div>';
+}
+
+function MNG_submitPayment() {
+  var out = document.getElementById('mng-out');
+  var oid = document.getElementById('mng-pay-oid').value.trim();
+  var method = document.getElementById('mng-pay-method').value.trim();
+  out.textContent = 'Logging...';
+  STOCK_run('mngLogPayment', [oid, method], function(res) { out.textContent = res; }, function(e) { out.textContent = 'Error: ' + e.message; });
+}
+
+function MNG_renderUnpaid() {
+  var box = document.getElementById('mng-content');
+  box.innerHTML = '<div class="stat-card" style="text-align:center;"><div class="table-spinner" style="margin:0 auto;"></div></div>';
+  STOCK_run('mngGetUnpaidOrders', [], function(orders) {
+    if (!orders || orders.length === 0) {
+      box.innerHTML = '<div class="stat-card">✅ All orders are paid!</div>';
+      return;
+    }
+    var rows = orders.map(function(o) {
+      return '<tr><td><strong>' + (o.OrderID || '') + '</strong></td><td>' + (o.CustomerName || '—') + '</td><td>$' + (o.OrderTotal || '0') + '</td><td><span class="badge badge-warning">' + (o.PaymentStatus || 'Unpaid') + '</span></td></tr>';
+    }).join('');
+    box.innerHTML =
+      '<div class="table-container">' +
+        '<div class="table-header"><h3>Unpaid Orders (' + orders.length + ')</h3></div>' +
+        '<table><thead><tr><th>Order ID</th><th>Customer</th><th>Total</th><th>Payment Status</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '</div>';
+  }, function(e) {
+    box.innerHTML = '<div class="stat-card" style="color:var(--danger);">Error: ' + e.message + '</div>';
+  });
+}
+
+function MNG_renderLoyalty() {
+  var box = document.getElementById('mng-content');
+  box.innerHTML =
+    '<div class="stat-grid">' +
+      '<div class="stat-card">' +
+        '<h3 style="margin-bottom:12px;">🔍 Check Loyalty Code</h3>' +
+        '<div class="filter-bar" style="padding:0;margin-bottom:12px;">' +
+          '<input id="mng-chk-code" placeholder="e.g. LOYALTY-050" style="flex:1;">' +
+          '<button class="btn btn-primary" onclick="MNG_submitCheckCode()">Check</button>' +
+        '</div>' +
+        '<pre id="mng-chk-out" style="white-space:pre-wrap;font-size:13px;"></pre>' +
+      '</div>' +
+      '<div class="stat-card">' +
+        '<h3 style="margin-bottom:12px;">🎫 Issue Loyalty Code</h3>' +
+        '<div class="filter-bar" style="padding:0;margin-bottom:12px;">' +
+          '<input id="mng-iss-code" placeholder="Code" style="flex:1;">' +
+          '<input id="mng-iss-pts" type="number" placeholder="Points" style="width:110px;">' +
+          '<button class="btn btn-primary" onclick="MNG_submitIssueCode()">Issue</button>' +
+        '</div>' +
+        '<pre id="mng-iss-out" style="white-space:pre-wrap;font-size:13px;"></pre>' +
+      '</div>' +
+    '</div>';
+}
+
+function MNG_submitCheckCode() {
+  var out = document.getElementById('mng-chk-out');
+  var code = document.getElementById('mng-chk-code').value.trim();
+  out.textContent = 'Checking...';
+  STOCK_run('mngCheckCode', [code], function(res) { out.textContent = res; }, function(e) { out.textContent = 'Error: ' + e.message; });
+}
+
+function MNG_submitIssueCode() {
+  var out = document.getElementById('mng-iss-out');
+  var code = document.getElementById('mng-iss-code').value.trim();
+  var pts = document.getElementById('mng-iss-pts').value;
+  out.textContent = 'Issuing...';
+  STOCK_run('mngIssueCode', [code, pts], function(res) { out.textContent = res; }, function(e) { out.textContent = 'Error: ' + e.message; });
+}
+
+function MNG_renderSaveReport() {
+  var box = document.getElementById('mng-content');
+  box.innerHTML =
+    '<div class="stat-card" style="max-width:520px;">' +
+      '<h3 style="margin-bottom:8px;">Save Monthly Report</h3>' +
+      '<p style="color:var(--text-secondary);font-size:13px;margin-bottom:14px;">Creates a new sheet tab with this month\'s P&amp;L, customer, email, and loyalty summary.</p>' +
+      '<button class="btn btn-primary" onclick="MNG_submitSaveReport()">Save Report to Sheet</button>' +
+      '<pre id="mng-out" style="white-space:pre-wrap;font-size:13px;margin-top:12px;"></pre>' +
+    '</div>';
+}
+
+function MNG_submitSaveReport() {
+  var out = document.getElementById('mng-out');
+  out.textContent = 'Saving...';
+  STOCK_run('mngSaveMonthlyReport', [], function(res) { out.textContent = res; }, function(e) { out.textContent = 'Error: ' + e.message; });
+}

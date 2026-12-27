@@ -3,7 +3,7 @@
    ============================================================ */
 
 const STOCK_CONFIG = {
-  API_URL: 'https://script.google.com/macros/s/AKfycbxw9KalrHGnP4a-IYTVWgev-5xPtkBoy0u_FWx-WUjctjf_JiPBKBfew0IAQt0LKKUjiQ/exec'
+  API_URL: 'https://script.google.com/macros/s/AKfycbw_nGsJN2WRN8-OblcYX4nedzo5J4WdJsG3jlj9Itooqyl3IZVLGELdoPsc4hguw-2fig/exec'
 };
 
 // ═══ GLOBALS ════════════════════════════════════════════════════════════════

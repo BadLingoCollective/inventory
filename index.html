@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOCK Inventory Manager</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="stock-loader" style="position:fixed;top:0;left:0;right:0;height:3px;background:var(--accent);width:0;opacity:0;transition:width 0.4s ease,opacity 0.3s ease;z-index:10001;pointer-events:none;"></div>
+
+<!-- ═══ LOGIN ═══════════════════════════════════════════════════════════════ -->
+<div id="login-page">
+  <div class="login-box">
+    <h1>STOCK</h1>
+    <div class="subtitle">Inventory Management System</div>
+    <label>Username</label>
+    <input type="text" id="login-username" placeholder="Enter username" autocomplete="username">
+    <label>Password</label>
+    <input type="password" id="login-password" placeholder="Enter password" autocomplete="current-password">
+    <button class="login-btn" id="login-btn" onclick="STOCK_login()">
+      <span class="spinner" id="login-spinner"></span>
+      <span id="login-btn-text">Sign In</span>
+    </button>
+    <div class="error" id="login-error">Invalid username or password.</div>
+  </div>
+</div>
+
+<!-- ═══ MODALS ════════════════════════════════════════════════════════════ -->
+
+<!-- ADD INVENTORY MODAL (bulk) -->
+<div class="modal-overlay" id="modal-inventory">
+  <div class="modal">
+    <h2>Add Inventory Items</h2>
+    <div style="display:flex;gap:8px;margin-bottom:8px;">
+      <div style="flex:1;"><label>Product</label><select id="inv-add-product"><option value="">Select...</option></select></div>
+      <div style="flex:1;"><label>Size</label><select id="inv-add-size">
+        <option value="">—</option><option>One Size</option><option>XS</option><option>Small</option><option>Medium</option>
+        <option>Large</option><option>XL</option><option>2XL</option>
+        <option>Youth Small</option><option>Youth Medium</option><option>Youth Large</option>
+      </select></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:8px;">
+      <div style="flex:1;"><label>Color</label><input type="text" id="inv-add-color" placeholder="e.g. Black"></div>
+      <div style="flex:1;"><label>Stock Qty</label><input type="number" id="inv-add-qty" value="0" min="0"></div>
+      <div style="flex:1;"><label>Reorder Pt</label><input type="number" id="inv-add-reorder" value="5" min="0"></div>
+    </div>
+    <button class="btn btn-primary btn-sm" id="inv-add-to-list-btn" onclick="STOCK_addToInventoryList()">Add to List</button>
+    <button class="btn btn-outline btn-sm" id="inv-update-item-btn" onclick="STOCK_updateInventoryListItem()" style="display:none;">Update Item</button>
+    <div class="bulk-section">
+      <h4>Pending Items (<span id="inv-pending-count">0</span>)</h4>
+      <div id="inv-pending-list"></div>
+    </div>
+    <div class="error" id="inv-add-error"></div>
+    <div class="success" id="inv-add-success"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="STOCK_closeModal('modal-inventory')">Cancel</button>
+      <button class="btn btn-primary" id="inv-save-all" onclick="STOCK_submitInventoryBatch()" disabled>Save All (0)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD PRODUCT MODAL (bulk) -->
+<div class="modal-overlay" id="modal-product">
+  <div class="modal">
+    <h2>Add Products</h2>
+    <div style="display:flex;gap:8px;margin-bottom:8px;">
+      <div style="flex:1;"><label>Product Name *</label><input type="text" id="prod-add-name" placeholder="Product name"></div>
+      <div style="flex:1;"><label>Color</label><input type="text" id="prod-add-color" list="prod-color-list" placeholder="Type or select"><datalist id="prod-color-list"></datalist></div>
+      <div style="flex:1;"><label>Price</label><input type="number" id="prod-add-price" value="0" min="0" step="0.01"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:8px;">
+      <div style="flex:1;"><label>Category</label><select id="prod-add-cat">
+        <option value="">—</option>
+        <optgroup label="Tops"><option>Tops - T-Shirt</option><option>Tops - Jacket</option><option>Tops - Hoodie</option><option>Tops - Tank</option></optgroup>
+        <optgroup label="Pants"><option>Pants - Shorts</option><option>Pants - Briefs</option><option>Pants - Long Pants</option><option>Pants - Leggings</option><option>Pants - Sweat Pants</option><option>Pants - Jeans</option></optgroup>
+        <option>Caps</option>
+        <optgroup label="Accessories"><option>Accessories - Key Ring</option><option>Accessories - Fan</option></optgroup>
+      </select></div>
+      <div style="flex:1;"><label>Type</label><select id="prod-add-type"><option value="ST">Standard</option><option value="LE">Limited Edition</option></select></div>
+    </div>
+    <label>Description</label><input type="text" id="prod-add-desc" placeholder="Short description">
+    <label>Group Name</label>
+    <div style="display:flex;gap:8px;">
+      <select id="prod-add-group-sel" onchange="STOCK_onGroupSelect('prod')" style="flex:1;">
+        <option value="">Select group…</option>
+        <option value="__new__">+ Add new group</option>
+      </select>
+      <input type="text" id="prod-add-group-new" placeholder="New group name" style="display:none;flex:1;">
+    </div>
+    <label>Image URL</label><input type="text" id="prod-add-image" placeholder="https://...">
+    <button class="btn btn-primary btn-sm" id="prod-add-to-list-btn" onclick="STOCK_addToProductList()" style="margin-top:10px;">Add to List</button>
+    <button class="btn btn-outline btn-sm" id="prod-update-item-btn" onclick="STOCK_updateProductListItem()" style="display:none;margin-top:10px;">Update Item</button>
+    <div class="bulk-section">
+      <h4>Pending Items (<span id="prod-pending-count">0</span>)</h4>
+      <div id="prod-pending-list"></div>
+    </div>
+    <div class="error" id="prod-add-error"></div>
+    <div class="success" id="prod-add-success"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="STOCK_closeModal('modal-product')">Cancel</button>
+      <button class="btn btn-primary" id="prod-save-all" onclick="STOCK_submitProductBatch()" disabled>Save All (0)</button>
+    </div>
+  </div>
+</div>
+
+<!-- PASSWORD RESET MODAL -->
+<div class="modal-overlay" id="modal-reset-pwd">
+  <div class="modal">
+    <h2>Reset User Password</h2>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">Resets to <b>123456</b>. User should change it after login.</p>
+    <label>User</label><select id="reset-pwd-user"></select>
+    <div class="error" id="reset-pwd-error"></div>
+    <div class="success" id="reset-pwd-success"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="STOCK_closeModal('modal-reset-pwd')">Cancel</button>
+      <button class="btn btn-primary" onclick="STOCK_submitResetPassword()">Reset Password</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD USER MODAL -->
+<div class="modal-overlay" id="modal-user">
+  <div class="modal">
+    <h2>Add User</h2>
+    <label>Username *</label><input type="text" id="user-add-username" placeholder="Username">
+    <label>Password * (min 8 chars)</label><input type="password" id="user-add-password" placeholder="Password">
+    <label>Full Name</label><input type="text" id="user-add-fullname" placeholder="Full name">
+    <label>Role</label><select id="user-add-role"><option>Employee</option><option>Admin</option><option>Developer</option></select>
+    <div class="error" id="user-add-error"></div>
+    <div class="success" id="user-add-success"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="STOCK_closeModal('modal-user')">Cancel</button>
+      <button class="btn btn-primary" onclick="STOCK_submitUser()">Add User</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT USER MODAL -->
+<div id="modal-edit-user" class="modal-overlay">
+  <div class="modal">
+    <h2>Edit User</h2>
+    <input type="hidden" id="edit-user-id">
+    <label>Username</label>
+    <input type="text" id="edit-user-username" readonly disabled class="edit-user-username">
+    <label>Full Name</label>
+    <input type="text" id="edit-user-fullname">
+    <label>Role</label>
+    <select id="edit-user-role">
+      <option value="Employee">Employee</option>
+      <option value="Admin">Admin</option>
+      <option value="Developer">Developer</option>
+    </select>
+    <div class="error" id="edit-user-error"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" onclick="STOCK_closeModal('modal-edit-user')">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="STOCK_saveUserEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT INVENTORY MODAL -->
+<div class="modal-overlay" id="modal-edit-inv">
+  <div class="modal">
+    <h2>Edit Inventory Item</h2>
+    <input type="hidden" id="edit-inv-id">
+    <label>Size</label><select id="edit-inv-size">
+      <option value="">—</option><option>One Size</option><option>XS</option><option>Small</option><option>Medium</option>
+      <option>Large</option><option>XL</option><option>2XL</option>
+      <option>Youth Small</option><option>Youth Medium</option><option>Youth Large</option>
+    </select>
+    <label>Color</label><input type="text" id="edit-inv-color">
+    <label>Reorder Point</label><input type="number" id="edit-inv-reorder" min="0">
+    <div class="error" id="edit-inv-error"></div>
+    <div class="success" id="edit-inv-success"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="STOCK_closeModal('modal-edit-inv')">Cancel</button>
+      <button class="btn btn-primary" onclick="STOCK_submitEditInventory()">Save</button>
+    </div>
+  </div>
+</div>
+<!-- ADJUST QUANTITY MODAL -->
+<div class="modal-overlay" id="modal-adjust-qty">
+  <div class="modal">
+    <h2>Adjust Quantity</h2>
+    <input type="hidden" id="adjust-inv-id">
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:4px;" id="adjust-current-qty"></p>
+    <label>Change by (+/−)</label><input type="number" id="adjust-delta" value="0" step="1">
+    <div id="adjust-auth-section" style="display:none;">
+      <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:12px;">
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">🔒 Admin / Developer authorization required</p>
+        <label>Admin Username</label><input type="text" id="adjust-admin-user" autocomplete="off">
+        <label>Admin Password</label><input type="password" id="adjust-admin-pass" autocomplete="off">
+      </div>
+    </div>
+    <div class="error" id="adjust-error"></div>
+    <div class="success" id="adjust-success"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="STOCK_closeModal('modal-adjust-qty')">Cancel</button>
+      <button class="btn btn-primary" onclick="STOCK_submitAdjustQuantity()">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT PRODUCT MODAL -->
+<div class="modal-overlay" id="modal-edit-prod">
+  <div class="modal">
+    <h2>Edit Product</h2>
+    <input type="hidden" id="edit-prod-id">
+    <label>Product Name</label><input type="text" id="edit-prod-name">
+    <label>Color</label><input type="text" id="edit-prod-color" list="prod-color-list" placeholder="Type or select">
+    <label>Description</label><input type="text" id="edit-prod-desc">
+    <label>Category</label><select id="edit-prod-cat">
+      <option value="">—</option>
+      <optgroup label="Tops"><option>Tops - T-Shirt</option><option>Tops - Jacket</option><option>Tops - Hoodie</option><option>Tops - Tank</option></optgroup>
+      <optgroup label="Pants"><option>Pants - Shorts</option><option>Pants - Briefs</option><option>Pants - Long Pants</option><option>Pants - Leggings</option><option>Pants - Sweat Pants</option><option>Pants - Jeans</option></optgroup>
+      <option>Caps</option>
+      <optgroup label="Accessories"><option>Accessories - Key Ring</option><option>Accessories - Fan</option></optgroup>
+    </select>
+    <label>Price</label><input type="number" id="edit-prod-price" min="0" step="0.01">
+    <label>Image URL</label><input type="text" id="edit-prod-image">
+    <label>Type</label><select id="edit-prod-type"><option value="ST">Standard</option><option value="LE">Limited Edition</option></select>
+    <label>Group Name</label>
+    <div style="display:flex;gap:8px;">
+      <select id="edit-prod-group-sel" onchange="STOCK_onGroupSelect('edit')" style="flex:1;">
+        <option value="">Select group…</option>
+        <option value="__new__">+ Add new group</option>
+      </select>
+      <input type="text" id="edit-prod-group-new" placeholder="New group name" style="display:none;flex:1;">
+    </div>
+    <div class="error" id="edit-prod-error"></div>
+    <div class="success" id="edit-prod-success"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="STOCK_closeModal('modal-edit-prod')">Cancel</button>
+      <button class="btn btn-primary" onclick="STOCK_submitEditProduct()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRMATION MODAL -->
+<div class="modal-overlay" id="modal-delete-confirm">
+  <div class="modal" style="max-width:460px;">
+    <h2 style="color:var(--danger);">⚠️ Confirm Permanent Deletion</h2>
+    <input type="hidden" id="delete-confirm-id">
+    <input type="hidden" id="delete-confirm-type">
+    <div class="delete-info-box" id="delete-confirm-info"></div>
+    <p style="font-size:13px;color:var(--danger);margin-bottom:14px;">This action is <strong>permanent and cannot be undone.</strong></p>
+    <label>Your Password (to confirm)</label>
+    <input type="password" id="delete-confirm-password" placeholder="Enter your password" autocomplete="off">
+    <div class="error" id="delete-confirm-error"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="STOCK_closeModal('modal-delete-confirm')">Cancel</button>
+      <button class="btn btn-danger-solid btn-sm" style="padding:7px 16px;font-size:13px;" onclick="STOCK_submitDeleteConfirm()">Delete Permanently</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ APP SHELL ═══════════════════════════════════════════════════════════ -->
+<div id="app" style="display:none;flex:1;flex-direction:row;width:100%;height:100vh;">
+  <div id="sidebar">
+    <div class="sidebar-header">
+      <span class="toggle" onclick="STOCK_toggleSidebar()">☰</span>
+      <span class="logo">STOCK</span>
+    </div>
+    <div class="sidebar-nav" id="sidebar-nav"></div>
+    <div class="sidebar-footer">v0.1.0</div>
+  </div>
+
+  <div id="main">
+    <div id="header">
+      <span class="page-title" id="page-title">Dashboard</span>
+      <div class="user-info">
+        <span id="header-username"></span>
+        <span id="header-role" class="badge badge-accent"></span>
+        <button class="logout-btn" onclick="STOCK_logout()">Logout</button>
+      </div>
+    </div>
+
+    <div id="content">
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="stat-grid" id="dashboard-stats"></div>
+        <div class="table-container" id="dashboard-activity-section">
+          <div class="table-header"><h3>Recent Activity</h3></div>
+          <table>
+            <thead><tr><th>Timestamp</th><th>User</th><th>Action</th><th>Record</th><th>Description</th></tr></thead>
+            <tbody id="dashboard-activity"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- INVENTORY -->
+      <div class="page" id="page-inventory">
+        <div class="table-container">
+          <div class="table-header">
+            <h3>Inventory</h3>
+            <div class="table-actions">
+              <button class="btn btn-outline btn-sm" onclick="STOCK_refreshInventory()">Refresh</button>
+              <button class="btn btn-primary btn-sm" onclick="STOCK_showAddInventory()">+ Add Item</button>
+            </div>
+          </div>
+          <div class="filter-bar">
+            <select id="inv-product-filter" onchange="STOCK_refreshInventory()"><option value="">All Products</option></select>
+            <select id="inv-status-filter" onchange="STOCK_refreshInventory()">
+              <option value="">All Statuses</option>
+              <option value="IN_STOCK">In Stock</option>
+              <option value="LOW_STOCK">Low Stock</option>
+              <option value="OUT_OF_STOCK">Out of Stock</option>
+            </select>
+            <label style="font-size:13px;color:var(--text-secondary);display:flex;align-items:center;gap:6px;">
+              <input type="checkbox" id="inv-include-oo" checked onchange="STOCK_refreshInventory()"> Include Out of Stock
+            </label>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>Product</th><th>Size</th><th>Color</th>
+                <th>Stock</th><th>Available</th><th>Status</th><th>Actions</th>
+                <th class="col-delete"></th>
+              </tr>
+            </thead>
+            <tbody id="inventory-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PRODUCTS -->
+      <div class="page" id="page-products">
+        <div class="table-container">
+          <div class="table-header">
+            <h3>Products</h3>
+            <div class="table-actions">
+              <button class="btn btn-outline btn-sm" onclick="STOCK_refreshProducts()">Refresh</button>
+              <button class="btn btn-primary btn-sm" onclick="STOCK_showAddProduct()">+ Add Product</button>
+              <button class="btn btn-outline btn-sm" onclick="STOCK_showPIM()">Manage Images</button>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>Name</th><th>Category</th><th>Price</th>
+                <th>Type</th><th>Status</th><th>Actions</th>
+                <th class="col-delete"></th>
+              </tr>
+            </thead>
+            <tbody id="products-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- USERS -->
+      <div class="page" id="page-users">
+        <div class="table-container">
+          <div class="table-header">
+            <h3>Users</h3>
+            <div class="table-actions">
+              <button class="btn btn-outline btn-sm" onclick="STOCK_refreshUsers()">Refresh</button>
+              <button class="btn btn-primary btn-sm" onclick="STOCK_showAddUser()">+ Add User</button>
+              <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();STOCK_showResetPassword()">Reset Password</button>
+            </div>
+          </div>
+          <div class="filter-bar">
+            <select id="user-role-filter" onchange="STOCK_refreshUsers()">
+              <option value="">All Roles</option>
+              <option value="Employee">Employee</option>
+              <option value="Admin">Admin</option>
+              <option value="Developer">Developer</option>
+            </select>
+            <select id="user-status-filter" onchange="STOCK_refreshUsers()">
+              <option value="">All Statuses</option>
+              <option value="Active">Active</option>
+              <option value="Disabled">Disabled</option>
+            </select>
+          </div>
+          <table>
+            <thead><tr><th>ID</th><th>Username</th><th>Full Name</th><th>Role</th><th>Status</th><th>Last Login</th><th></th><th></th><th></th></tr></thead>
+            <tbody id="users-table"></tbody>
+          </table>
+        </div>
+      </div>
+      <!-- ACTIVITY LOG -->
+      <div class="page" id="page-logs">
+        <div class="table-container">
+          <div class="table-header"><h3>Activity Log</h3></div>
+          <table>
+            <thead><tr><th>Timestamp</th><th>User</th><th>Role</th><th>Action</th><th>Module</th><th>Record</th><th>Description</th></tr></thead>
+            <tbody id="logs-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- REPORTS -->
+      <div class="page" id="page-reports">
+        <div class="stat-grid" id="reports-stats"></div>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:24px;">
+          <div class="stat-card" style="cursor:pointer" onclick="STOCK_generateReportClick('stock_valuation')">
+            <div class="label">💰 Stock Valuation</div>
+            <div style="font-size:13px;color:var(--text-secondary);margin-top:8px;">Product-level value breakdown</div>
+          </div>
+          <div class="stat-card" style="cursor:pointer" onclick="STOCK_generateReportClick('low_stock')">
+            <div class="label">⚠️ Low Stock Alert</div>
+            <div style="font-size:13px;color:var(--text-secondary);margin-top:8px;">Items at or below reorder point</div>
+          </div>
+          <div class="stat-card" style="cursor:pointer" onclick="STOCK_generateReportClick('inventory_list')">
+            <div class="label">📦 Full Inventory List</div>
+            <div style="font-size:13px;color:var(--text-secondary);margin-top:8px;">Complete inventory snapshot</div>
+          </div>
+          <div class="stat-card report-admin-only" style="cursor:pointer;display:none;" onclick="STOCK_generateReportClick('activity')">
+            <div class="label">📋 Activity Log Export</div>
+            <div style="font-size:13px;color:var(--text-secondary);margin-top:8px;">Last 500 log entries</div>
+          </div>
+          <div class="stat-card report-admin-only" style="cursor:pointer;display:none;" onclick="STOCK_generateReportClick('sales')">
+            <div class="label">🛒 Store Sales Report</div>
+            <div style="font-size:13px;color:var(--text-secondary);margin-top:8px;">Orders summary & revenue</div>
+          </div>
+        </div>
+        <div id="report-result" style="margin-top:16px;display:none;">
+          <div class="stat-card">
+            <span id="report-message"></span>
+            <a id="report-link" href="#" target="_blank" style="color:var(--accent);display:block;margin-top:8px;">Open Report →</a>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- SESSION TIMEOUT MODAL -->
+<div class="modal-overlay" id="modal-timeout">
+  <div class="modal" style="max-width:400px;text-align:center;">
+    <h2>Session Expired</h2>
+    <p style="color:var(--text-secondary);margin-top:8px;margin-bottom:20px;">
+      You have been automatically signed out due to 5 minutes of inactivity.
+    </p>
+    <div class="modal-actions" style="justify-content:center;">
+      <button class="btn btn-primary" onclick="STOCK_closeModal('modal-timeout')">Sign In Again</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACTIVATE / DEACTIVATE MODAL -->
+<div class="modal-overlay" id="modal-toggle">
+  <div class="modal" style="max-width:400px;">
+    <h2 id="toggle-title">Deactivate Item</h2>
+    <p id="toggle-info" style="color:var(--text-secondary);margin:8px 0 16px;font-size:13px;"></p>
+    <label>Enter your password to confirm</label>
+    <input type="password" id="toggle-password" placeholder="Password">
+    <div id="toggle-error" class="error"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="STOCK_closeModal('modal-toggle')">Cancel</button>
+      <button class="btn btn-primary" onclick="STOCK_submitToggleActive()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCT IMAGES MODAL -->
+<div class="modal-overlay" id="modal-pim">
+  <div class="modal" style="width:640px;">
+    <h2>Product Images</h2>
+    <div style="display:flex;gap:16px;align-items:flex-end;margin-bottom:16px;">
+      <div style="flex:1;">
+        <label>Product</label>
+        <select id="pim-product-sel" onchange="STOCK_pimLoadImages()">
+          <option value="">Select product…</option>
+        </select>
+      </div>
+    </div>
+    <div id="pim-list"></div>
+    <div class="bulk-section" style="margin-top:16px;">
+      <h4>Add New Image</h4>
+      <div style="display:flex;gap:8px;margin-bottom:8px;">
+        <div style="flex:1;">
+          <label>Label</label>
+          <select id="pim-add-label">
+            <option>Front</option><option>Back</option><option>Joint</option><option>Model</option>
+          </select>
+        </div>
+        <div style="flex:1;">
+          <label>Color</label>
+          <input type="text" id="pim-add-color" placeholder="e.g. Black" list="prod-color-list">
+        </div>
+        <div style="flex:1;">
+          <label>Sort Order</label>
+          <input type="number" id="pim-add-sort" value="0" min="0">
+        </div>
+      </div>
+      <label>Image URL</label>
+      <div style="display:flex;gap:8px;align-items:flex-end;">
+        <input type="text" id="pim-add-url" placeholder="https://... or upload" style="flex:1;">
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('pim-file-input').click()" title="Upload from device" style="flex-shrink:0;">📁</button>
+      </div>
+      <input type="file" id="pim-file-input" accept="image/*" onchange="STOCK_pimHandleFile(this)" style="display:none;">
+      <button class="btn btn-primary btn-sm" onclick="STOCK_pimAddImage()" style="margin-top:8px;">Add Image</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="STOCK_closeModal('modal-pim')">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

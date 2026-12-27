@@ -171,12 +171,13 @@ function STOCK_run(action, args, successFn, failureFn) {
 
 // ═══ NAVIGATION ═════════════════════════════════════════════════════════════
 var NAV_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard',    icon: '📊', roles: ['Developer', 'Admin', 'Employee'] },
-  { id: 'inventory', label: 'Inventory',    icon: '📦', roles: ['Developer', 'Admin', 'Employee'] },
-  { id: 'products',  label: 'Products',     icon: '🏷️', roles: ['Developer', 'Admin', 'Employee'] },
-  { id: 'users',     label: 'Users',        icon: '👥', roles: ['Developer', 'Admin'] },
-  { id: 'logs',      label: 'Activity Log', icon: '📋', roles: ['Developer', 'Admin'] },
-  { id: 'reports',   label: 'Reports',      icon: '📈', roles: ['Developer', 'Admin'] }
+  { id: 'dashboard',  label: 'Dashboard',    icon: '📊', roles: ['Developer', 'Admin', 'Employee'] },
+  { id: 'inventory',  label: 'Inventory',    icon: '📦', roles: ['Developer', 'Admin', 'Employee'] },
+  { id: 'products',   label: 'Products',     icon: '🏷️', roles: ['Developer', 'Admin', 'Employee'] },
+  { id: 'users',      label: 'Users',        icon: '👥', roles: ['Developer', 'Admin'] },
+  { id: 'logs',       label: 'Activity Log', icon: '📋', roles: ['Developer', 'Admin'] },
+  { id: 'reports',    label: 'Reports',      icon: '📈', roles: ['Developer', 'Admin'] },
+  { id: 'management', label: 'Management',   icon: '💼', roles: ['Developer', 'Admin'] }
 ];
 
 function STOCK_buildNav() {
@@ -206,9 +207,10 @@ function STOCK_navigate(id) {
   if (id === 'dashboard') STOCK_loadDashboard();
   if (id === 'inventory') STOCK_refreshInventory();
   if (id === 'products')  { STOCK_refreshProducts(); STOCK_populateGroupDropdowns(); STOCK_loadProductColors(); }
-  if (id === 'users')     STOCK_refreshUsers();
-  if (id === 'logs')      STOCK_refreshLogs();
-  if (id === 'reports')   STOCK_loadReports();
+  if (id === 'users')      STOCK_refreshUsers();
+  if (id === 'logs')       STOCK_refreshLogs();
+  if (id === 'reports')    STOCK_loadReports();
+  if (id === 'management') MNG_loadSubView('overview', document.querySelector('.mng-tab[data-mng="overview"]'));
 }
 
 function STOCK_toggleSidebar() {

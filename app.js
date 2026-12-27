@@ -3,7 +3,7 @@
    ============================================================ */
 
 const STOCK_CONFIG = {
-  API_URL: 'https://script.googleusercontent.com/macros/echo?user_content_key=AYwcFup9z4PxoMaUV3tIRX7JMPrIFjVYFBFeCsYuU9_kXgaDTdoJUpIKXGyzec5bzlSSAMd8V6mDbKlP3cHgiI-Kaiy-XrJbO80yT1zyyC2hpFtsh34ozr8USsxyHvbX8dSN4PNIflbfmKqBMg8WKSkLTXnV_r-QsrdLYJhpb13-KA5ALvRtmL0pKobu6pRwGN6O-Lvv6MNKy_zx7woZk0tdrQdbcvC7m3zo6NW5L7ndnYSUfihFT_T47bo5RQ-71yvARU7sXAq1wnG0y3HLI0mv6unYF87XHA&lib=M-msjNMGICiNqPbkVj71WP7pgB4qZaJXy'
+  API_URL: 'https://script.google.com/macros/s/AKfycbxw9KalrHGnP4a-IYTVWgev-5xPtkBoy0u_FWx-WUjctjf_JiPBKBfew0IAQt0LKKUjiQ/exec'
 };
 
 var res = await fetch(STOCK_CONFIG.API_URL, {

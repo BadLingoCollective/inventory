@@ -26,6 +26,7 @@ async function STOCK_apiCall(action, args) {
   var token = (STOCK_SESSION && STOCK_SESSION.token) || localStorage.getItem('STOCK_token') || '';
   var res = await fetch(STOCK_CONFIG.API_URL, {
     method: 'POST',
+    redirect: 'follow',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({
       action: action,

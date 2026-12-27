@@ -423,6 +423,22 @@
         </div>
       </div>
 
+      <!-- MANAGEMENT HUB (Admin / Developer Only) -->
+      <div class="page" id="page-management">
+        <div class="filter-bar" style="padding-left:0;padding-top:0;">
+          <button class="btn btn-primary btn-sm mng-tab" data-mng="overview" onclick="MNG_loadSubView('overview', this)">Overview</button>
+          <button class="btn btn-outline btn-sm mng-tab" data-mng="pl" onclick="MNG_loadSubView('pl', this)">📈 P&amp;L Report</button>
+          <button class="btn btn-outline btn-sm mng-tab" data-mng="campaign" onclick="MNG_loadSubView('campaign', this)">📧 Send Campaign</button>
+          <button class="btn btn-outline btn-sm mng-tab" data-mng="reademails" onclick="MNG_loadSubView('reademails', this)">📥 Customer Emails</button>
+          <button class="btn btn-outline btn-sm mng-tab" data-mng="restock" onclick="MNG_loadSubView('restock', this)">📦 Log Restock</button>
+          <button class="btn btn-outline btn-sm mng-tab" data-mng="payment" onclick="MNG_loadSubView('payment', this)">💰 Log Payment</button>
+          <button class="btn btn-outline btn-sm mng-tab" data-mng="unpaid" onclick="MNG_loadSubView('unpaid', this)">⚠️ Unpaid Orders</button>
+          <button class="btn btn-outline btn-sm mng-tab" data-mng="loyalty" onclick="MNG_loadSubView('loyalty', this)">🎫 Loyalty Codes</button>
+          <button class="btn btn-outline btn-sm mng-tab" data-mng="savereport" onclick="MNG_loadSubView('savereport', this)">💾 Save Monthly Report</button>
+        </div>
+        <div id="mng-content"></div>
+      </div>
+
     </div><!-- /content -->
   </div><!-- /main -->
 </div><!-- /app -->

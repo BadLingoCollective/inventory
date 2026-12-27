@@ -6,17 +6,6 @@ const STOCK_CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbxw9KalrHGnP4a-IYTVWgev-5xPtkBoy0u_FWx-WUjctjf_JiPBKBfew0IAQt0LKKUjiQ/exec'
 };
 
-var res = await fetch(STOCK_CONFIG.API_URL, {
-  method: 'POST',
-  redirect: 'follow',
-  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-  body: JSON.stringify({
-    action: action,
-    token: token,
-    args: args || []
-  })
-});
-
 // ═══ GLOBALS ════════════════════════════════════════════════════════════════
 var STOCK_SESSION          = null;
 var STOCK_isAdmin          = false;

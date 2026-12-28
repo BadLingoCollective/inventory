@@ -89,7 +89,12 @@
       </select>
       <input type="text" id="prod-add-group-new" placeholder="New group name" style="display:none;flex:1;">
     </div>
-    <label>Image URL</label><input type="text" id="prod-add-image" placeholder="https://...">
+    <label>Image URL or Upload</label>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <input type="text" id="prod-add-image" placeholder="https://... or upload" style="flex:1;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('prod-add-file').click()" title="Upload image to GitHub">📁 Upload</button>
+      <input type="file" id="prod-add-file" accept="image/*" style="display:none;" onchange="STOCK_handleProductFileUpload(this, 'add')">
+    </div>
     <button class="btn btn-primary btn-sm" id="prod-add-to-list-btn" onclick="STOCK_addToProductList()" style="margin-top:10px;">Add to List</button>
     <button class="btn btn-outline btn-sm" id="prod-update-item-btn" onclick="STOCK_updateProductListItem()" style="display:none;margin-top:10px;">Update Item</button>
     <div class="bulk-section">
@@ -218,9 +223,21 @@
       <option>Caps</option>
       <optgroup label="Accessories"><option>Accessories - Key Ring</option><option>Accessories - Fan</option></optgroup>
     </select>
-    <label>Price</label><input type="number" id="edit-prod-price" min="0" step="0.01">
-    <label>Image URL</label><input type="text" id="edit-prod-image">
+    <label>Image URL or Upload</label>    <label>Price</label><input type="number" id="edit-prod-price" min="0" step="0.01">
+    <label>Image URL or Upload</label>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <input type="text" id="edit-prod-image" placeholder="https://... or upload" style="flex:1;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('edit-prod-file').click()" title="Upload image to GitHub">📁 Upload</button>
+      <input type="file" id="edit-prod-file" accept="image/*" style="display:none;" onchange="STOCK_handleProductFileUpload(this, 'edit')">
+    </div>
     <label>Type</label><select id="edit-prod-type"><option value="ST">Standard</option><option value="LE">Limited Edition</option></select>
+
+    <div style="display:flex;gap:8px;align-items:center;">
+      <input type="text" id="prod-add-image" placeholder="https://... or upload" style="flex:1;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('prod-add-file').click()" title="Upload image to GitHub">📁 Upload</button>
+      <input type="file" id="prod-add-file" accept="image/*" style="display:none;" onchange="STOCK_handleProductFileUpload(this, 'add')">
+    </div>
+    <button class="btn btn-primary btn-sm" id="prod-add-to-list-btn" onclick="STOCK_addToProductList()" style="margin-top:10px;">Add to List</button>
     <label>Group Name</label>
     <div style="display:flex;gap:8px;">
       <select id="edit-prod-group-sel" onchange="STOCK_onGroupSelect('edit')" style="flex:1;">
@@ -252,6 +269,29 @@
     <div class="modal-actions">
       <button class="btn btn-outline" onclick="STOCK_closeModal('modal-delete-confirm')">Cancel</button>
       <button class="btn btn-danger-solid btn-sm" style="padding:7px 16px;font-size:13px;" onclick="STOCK_submitDeleteConfirm()">Delete Permanently</button>
+    </div>
+  </div>
+</div>
+
+<!-- BATCH PRODUCTS MODAL -->
+<div class="modal-overlay" id="modal-batch-products">
+  <div class="modal" style="max-width:520px;">
+    <h2 id="batch-modal-title">Batch Action</h2>
+    <input type="hidden" id="batch-action-type">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <label style="margin:0;display:flex;align-items:center;gap:6px;cursor:pointer;">
+        <input type="checkbox" id="batch-select-all" onchange="STOCK_toggleAllBatch(this.checked)" style="width:auto;"> Select All
+      </label>
+      <span id="batch-selected-count" style="font-size:12px;color:var(--text-secondary);">0 selected</span>
+    </div>
+    <div id="batch-items-list" class="batch-checklist"></div>
+    <label>Your Password (to confirm)</label>
+    <input type="password" id="batch-confirm-password" placeholder="Enter your password" autocomplete="off">
+    <div class="error" id="batch-modal-error"></div>
+    <div class="success" id="batch-modal-success"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="STOCK_closeModal('modal-batch-products')">Cancel</button>
+      <button class="btn btn-primary" id="batch-submit-btn" onclick="STOCK_submitBatchProductAction()">Confirm</button>
     </div>
   </div>
 </div>
@@ -334,6 +374,14 @@
               <button class="btn btn-outline btn-sm" onclick="STOCK_refreshProducts()">Refresh</button>
               <button class="btn btn-primary btn-sm" onclick="STOCK_showAddProduct()">+ Add Product</button>
               <button class="btn btn-outline btn-sm" onclick="STOCK_showPIM()">Manage Images</button>
+              <div class="batch-dropdown-wrap" id="prod-batch-wrap" style="position:relative;display:inline-block;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="STOCK_toggleBatchMenu(event)">Batch ▾</button>
+                <div class="batch-dropdown-menu" id="prod-batch-menu">
+                  <button type="button" onclick="STOCK_openBatchModal('activate')">✅ Batch Activate</button>
+                  <button type="button" onclick="STOCK_openBatchModal('deactivate')">⏸️ Batch Deactivate</button>
+                  <button type="button" class="is-danger" onclick="STOCK_openBatchModal('delete')">🗑️ Batch Delete</button>
+                </div>
+              </div>
             </div>
           </div>
           <table>

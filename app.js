@@ -942,6 +942,150 @@ function STOCK_loadProductColors() {
     list.innerHTML = (colors || []).map(function(c) { return '<option value="' + c + '">'; }).join('');
   });
 }
+
+// ═══ DIRECT GITHUB IMAGE UPLOAD (NAMED BY PRODUCT ID) & BATCH ACTIONS ══════
+
+function STOCK_handleProductFileUpload(input, mode) {
+  var file = input.files[0];
+  if (!file) return;
+  if (file.size > 4 * 1024 * 1024) {
+    alert('Image must be under 4 MB.');
+    input.value = '';
+    return;
+  }
+
+  var urlInputId = mode === 'edit' ? 'edit-prod-image' : 'prod-add-image';
+  var urlInput   = document.getElementById(urlInputId);
+  var productId  = mode === 'edit'
+    ? document.getElementById('edit-prod-id').value.trim()
+    : '';
+
+  // For Add Product, predict the next BLC ID from the current products table so it uploads as BLC027.jpg
+  if (!productId) {
+    var rows = document.querySelectorAll('#products-table tr');
+    var maxNum = 0;
+    rows.forEach(function(r) {
+      var cell = r.querySelector('td');
+      var m = cell ? cell.textContent.trim().match(/^BLC(\d+)$/i) : null;
+      if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+    });
+    productId = 'BLC' + ('000' + (maxNum + 1 + STOCK_pendingProducts.length)).slice(-3);
+  }
+
+  urlInput.value = 'Uploading ' + productId + '…';
+  urlInput.disabled = true;
+
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var base64 = e.target.result.split(',')[1];
+    STOCK_run('uploadProductImage', [base64, file.name, productId],
+      function(r) {
+        urlInput.disabled = false;
+        urlInput.value = r.url;
+      },
+      function(err) {
+        urlInput.disabled = false;
+        urlInput.value = '';
+        alert('Upload failed: ' + err.message);
+      }
+    );
+  };
+  reader.readAsDataURL(file);
+  input.value = '';
+}
+
+function STOCK_toggleBatchMenu(e) {
+  e.stopPropagation();
+  var menu = document.getElementById('prod-batch-menu');
+  if (menu) menu.classList.toggle('open');
+}
+
+document.addEventListener('click', function() {
+  var menu = document.getElementById('prod-batch-menu');
+  if (menu) menu.classList.remove('open');
+});
+
+function STOCK_openBatchModal(actionType) {
+  var menu = document.getElementById('prod-batch-menu');
+  if (menu) menu.classList.remove('open');
+
+  var titles = {
+    activate:   '✅ Batch Activate Products',
+    deactivate: '⏸️ Batch Deactivate Products',
+    delete:     '🗑️ Batch Delete Products'
+  };
+  document.getElementById('batch-modal-title').textContent = titles[actionType] || 'Batch Action';
+  document.getElementById('batch-action-type').value = actionType;
+  document.getElementById('batch-select-all').checked = false;
+  document.getElementById('batch-selected-count').textContent = '0 selected';
+  document.getElementById('batch-confirm-password').value = '';
+  document.getElementById('batch-modal-error').style.display = 'none';
+  document.getElementById('batch-modal-success').style.display = 'none';
+
+  var submitBtn = document.getElementById('batch-submit-btn');
+  submitBtn.className = actionType === 'delete' ? 'btn btn-danger-solid' : 'btn btn-primary';
+  submitBtn.textContent = actionType === 'delete' ? 'Delete Selected' : 'Confirm';
+
+  var listEl = document.getElementById('batch-items-list');
+  listEl.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);">Loading products…</div>';
+  STOCK_showModal('modal-batch-products');
+
+  STOCK_run('getAllProducts', [true], function(products) {
+    if (!products || !products.length) {
+      listEl.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);">No products found.</div>';
+      return;
+    }
+    listEl.innerHTML = products.map(function(p) {
+      var badge = p.active
+        ? '<span class="badge badge-success" style="margin-left:auto;">Active</span>'
+        : '<span class="badge badge-danger" style="margin-left:auto;">Inactive</span>';
+      return '<label class="batch-check-row">' +
+        '<input type="checkbox" class="batch-prod-chk" value="' + p.productId + '" onchange="STOCK_updateBatchCount()">' +
+        '<strong>' + p.productId + '</strong>' +
+        '<span>' + p.productName + '</span>' +
+        badge +
+      '</label>';
+    }).join('');
+  });
+}
+
+function STOCK_toggleAllBatch(checked) {
+  document.querySelectorAll('.batch-prod-chk').forEach(function(cb) { cb.checked = checked; });
+  STOCK_updateBatchCount();
+}
+
+function STOCK_updateBatchCount() {
+  var count = document.querySelectorAll('.batch-prod-chk:checked').length;
+  document.getElementById('batch-selected-count').textContent = count + ' selected';
+}
+
+function STOCK_submitBatchProductAction() {
+  var actionType = document.getElementById('batch-action-type').value;
+  var password   = document.getElementById('batch-confirm-password').value;
+  var errEl      = document.getElementById('batch-modal-error');
+  var okEl       = document.getElementById('batch-modal-success');
+  errEl.style.display = 'none';
+  okEl.style.display  = 'none';
+
+  var ids = Array.from(document.querySelectorAll('.batch-prod-chk:checked')).map(function(cb) { return cb.value; });
+  if (!ids.length) { errEl.textContent = 'Select at least one product.'; errEl.style.display = 'block'; return; }
+  if (!password)   { errEl.textContent = 'Password is required to confirm.'; errEl.style.display = 'block'; return; }
+
+  var ctx = { username: STOCK_SESSION.username, role: STOCK_SESSION.role };
+  STOCK_run('batchProductAction', [actionType, ids, password, ctx],
+    function(count) {
+      okEl.textContent = '✅ Updated ' + count + ' product(s).';
+      okEl.style.display = 'block';
+      STOCK_refreshProducts();
+      setTimeout(function() { STOCK_closeModal('modal-batch-products'); }, 1200);
+    },
+    function(e) {
+      errEl.textContent = e.message;
+      errEl.style.display = 'block';
+    }
+  );
+}
+
 // ═══ USERS MANAGEMENT ══════════════════════════════════════════════════════
 function STOCK_refreshUsers() {
   var r = document.getElementById('user-role-filter').value;
